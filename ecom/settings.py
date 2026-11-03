@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'store',
+    'cloudinary_storage',
 ]
 
 
@@ -265,3 +266,26 @@ RAZORPAY_KEY_SECRET = os.environ.get(
     'RAZORPAY_KEY_SECRET',
     'SCd6AdwsfhuWFG6DGZfswPTe'
 )
+
+
+
+
+# ==========================================
+# CLOUDINARY MEDIA STORAGE
+# ==========================================
+
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.environ.get('aul5suvw'),
+    'API_KEY': os.environ.get('573948561819687'),
+    'API_SECRET': os.environ.get('VzMFOBpcWvq9L_noOD6Ae9S9Fk0'),
+}
+
+# Django 5.2 Storage Configuration
+STORAGES = {
+    "default": {
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
