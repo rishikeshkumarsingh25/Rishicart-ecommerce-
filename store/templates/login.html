@@ -215,7 +215,7 @@
                 {% endif %}
 
                 <div class="fk-auth-notice">
-                    🔒 Real Email Verification: Customers will receive an OTP code to verify login. Admin can log in directly.
+                    🔑 <strong>Customer Login:</strong> Enter your email/username and password to log in directly.
                 </div>
 
                 <div class="fk-auth-field">
@@ -233,12 +233,17 @@
                 </p>
 
                 <button type="submit" class="fk-btn-auth-orange">
-                    Send OTP & Login
+                    Login
                 </button>
+                <div style="margin-top: 14px; text-align: center;">
+                    <a href="{% url 'dashboard_login' %}" style="font-size: 13px; color: #475569; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+                        <span>🛡️</span> Are you an Administrator? <span style="color: #2874f0;">Admin Dashboard Login &rarr;</span>
+                    </a>
+                </div>
             </form>
 
             <a href="{% url 'signup' %}" class="fk-switch-auth-link">
-                New to RishiCart? Create an account
+                New to RishiCart? Sign Up (Email OTP Verification)
             </a>
         </div>
 

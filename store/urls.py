@@ -29,6 +29,8 @@ urlpatterns = [
     path('orders/return/<int:order_id>/', views.return_order, name='return_order'),
     path('orders/replace/<int:order_id>/', views.replace_order, name='replace_order'),
 
+    path('dashboard/login/', views.dashboard_login, name='dashboard_login'),
+    path('admin-login/', views.dashboard_login, name='admin_login'),
     path('dashboard/', views.dashboard, name='dashboard'),
 
     path('dashboard/products/', views.dashboard_products, name='dashboard_products'),

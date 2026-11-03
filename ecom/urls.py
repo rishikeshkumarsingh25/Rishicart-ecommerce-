@@ -19,7 +19,11 @@ from django.conf.urls.static import static
 from django.urls import include, path
 
 
+from store import views as store_views
+
 urlpatterns = [
+    path('admin/login/', store_views.dashboard_login, name='django_admin_login_alias'),
+    path('admin/', store_views.dashboard_login, name='django_admin_alias'),
     path('', include('store.urls')),
 ]
 

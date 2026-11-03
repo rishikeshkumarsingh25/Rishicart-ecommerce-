@@ -18,7 +18,7 @@ def admin_required(view_func):
     def _wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:
             messages.info(request, "Please log in with your administrator account.")
-            return redirect(f"/login/?next={request.path}")
+            return redirect(f"/dashboard/login/?next={request.path}")
         if not (request.user.is_staff or request.user.is_superuser):
             messages.error(request, "Access Denied: The dashboard is restricted to administrators only. You are logged in as a store customer.")
             return redirect('home')

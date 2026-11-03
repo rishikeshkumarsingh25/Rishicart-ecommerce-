@@ -81,6 +81,47 @@ class EmailOTPAuthenticationTests(TestCase):
             is_superuser=True
         )
 
+    def test_dashboard_login_page_renders(self):
+        """Admin Dashboard login page loads successfully with dedicated template."""
+        response = self.client.get(reverse('dashboard_login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'dashboard_login.html')
+        self.assertContains(response, 'Admin Dashboard Login')
+
+    def test_admin_logs_in_via_dashboard_login_directly_with_email(self):
+        """Admin logs in directly via /dashboard/login/ using email without OTP."""
+        response = self.client.post(reverse('dashboard_login'), {
+            'email': 'adminraj@anyemail.xyz',
+            'password': 'AdminPass123!'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(response.context['user'].is_authenticated)
+        self.assertTrue(response.context['user'].is_staff)
+        # Ensure NO OTP generated
+        self.assertFalse(EmailOTP.objects.filter(email='adminraj@anyemail.xyz').exists())
+
+    def test_admin_logs_in_via_dashboard_login_using_username(self):
+        """Admin logs in directly via /dashboard/login/ using username without OTP."""
+        response = self.client.post(reverse('dashboard_login'), {
+            'email': 'adminraj',
+            'password': 'AdminPass123!'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(response.context['user'].is_authenticated)
+
+    def test_non_admin_blocked_at_dashboard_login_without_otp(self):
+        """Customer entering credentials on dashboard_login is blocked; NO OTP is created."""
+        response = self.client.post(reverse('dashboard_login'), {
+            'email': 'rajesh@gmail.com',
+            'password': 'UserPass123!'
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Access Denied')
+        # Ensure NO OTP generated for this attempt
+        self.assertFalse(EmailOTP.objects.filter(email='rajesh@gmail.com').exists())
+
     def test_admin_logs_in_directly_without_otp_using_email(self):
         """Admin can log in directly using email without needing email verification/OTP."""
         response = self.client.post(reverse('login'), {
@@ -108,46 +149,48 @@ class EmailOTPAuthenticationTests(TestCase):
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(response.context['user'].is_authenticated)
 
-    def test_customer_login_triggers_otp_and_redirects_to_verify(self):
-        """Customer entering credentials generates an OTP and redirects to /verify-otp/."""
+    def test_customer_login_direct_email_password_without_otp(self):
+        """Customer logs in directly using email & password without OTP verification."""
         response = self.client.post(reverse('login'), {
             'email': 'rajesh@gmail.com',
             'password': 'UserPass123!'
-        })
-        self.assertEqual(response.status_code, 302)
-        self.assertRedirects(response, reverse('verify_otp'))
-
-        # Check OTP created in database for customer
-        otp_record = EmailOTP.objects.filter(email='rajesh@gmail.com', purpose='login').first()
-        self.assertIsNotNone(otp_record)
-        self.assertEqual(len(otp_record.otp), 6)
-        self.assertFalse(otp_record.is_verified)
-
-    def test_verify_otp_customer_logs_in_to_home(self):
-        """Customer entering correct OTP is logged in and redirected to home."""
-        # 1. Login step
-        self.client.post(reverse('login'), {
-            'email': 'rajesh@gmail.com',
-            'password': 'UserPass123!'
-        })
-        otp_record = EmailOTP.objects.filter(email='rajesh@gmail.com', purpose='login').first()
-
-        # 2. Verify OTP step
-        response = self.client.post(reverse('verify_otp'), {
-            'otp': otp_record.otp
         }, follow=True)
-
         self.assertEqual(response.status_code, 200)
         self.assertRedirects(response, reverse('home'))
-        # User is authenticated
+        self.assertTrue(response.context['user'].is_authenticated)
+        self.assertFalse(response.context['user'].is_staff)
+        # Ensure NO OTP record generated for login
+        self.assertFalse(EmailOTP.objects.filter(email='rajesh@gmail.com', purpose='login').exists())
+
+    def test_customer_login_direct_username_password_without_otp(self):
+        """Customer logs in directly using username & password without OTP verification."""
+        response = self.client.post(reverse('login'), {
+            'email': 'rajesh',
+            'password': 'UserPass123!'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse('home'))
         self.assertTrue(response.context['user'].is_authenticated)
         self.assertEqual(response.context['user'].username, 'rajesh')
 
-    def test_invalid_otp_rejected(self):
-        """Entering incorrect OTP shows error and fails."""
-        self.client.post(reverse('login'), {
+    def test_customer_cannot_login_to_dashboard(self):
+        """Customer credentials on dashboard_login are rejected; customer cannot access dashboard."""
+        response = self.client.post(reverse('dashboard_login'), {
             'email': 'rajesh@gmail.com',
             'password': 'UserPass123!'
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Access Denied')
+        # User must NOT be logged in
+        self.assertFalse(response.context['user'].is_authenticated)
+
+    def test_invalid_otp_rejected_on_signup(self):
+        """Entering incorrect OTP during signup verification shows error and fails."""
+        self.client.post(reverse('signup'), {
+            'username': 'newuser_test',
+            'email': 'testuser@example.com',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!'
         })
 
         response = self.client.post(reverse('verify_otp'), {

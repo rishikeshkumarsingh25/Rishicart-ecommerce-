@@ -250,6 +250,88 @@ def remove_from_cart(request, id):
 
 
 # ==================================================
+# ADMIN DASHBOARD LOGIN (DIRECT LOGIN - NO EMAIL OTP)
+# ==================================================
+
+def dashboard_login(request):
+    """
+    Dedicated Admin Dashboard Login view.
+    Admins log in directly using Email or Username + Password.
+    No email OTP verification is required.
+    """
+    next_url = request.POST.get('next') or request.GET.get('next', '') or '/dashboard/'
+    if not next_url.startswith('/dashboard'):
+        next_url = '/dashboard/'
+
+    if request.user.is_authenticated:
+        if request.user.is_staff or request.user.is_superuser:
+            return redirect(next_url)
+        messages.info(
+            request,
+            f"You are currently signed in as '{request.user.username}' (customer account). "
+            "Please sign in with your administrator account."
+        )
+
+    if request.method == 'POST':
+        login_input = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+
+        if not login_input or not password:
+            return render(request, 'dashboard_login.html', {
+                'error': 'Please enter your admin email or username and password.',
+                'email': login_input,
+                'next': next_url
+            })
+
+        user_obj = User.objects.filter(
+            Q(email__iexact=login_input) | Q(username__iexact=login_input)
+        ).first()
+
+        if user_obj is None:
+            return render(request, 'dashboard_login.html', {
+                'error': 'Invalid administrator email/username or password.',
+                'email': login_input,
+                'next': next_url
+            })
+
+        user = authenticate(
+            request,
+            username=user_obj.username,
+            password=password
+        )
+
+        if user is None:
+            return render(request, 'dashboard_login.html', {
+                'error': 'Invalid administrator email/username or password.',
+                'email': login_input,
+                'next': next_url
+            })
+
+        if not user.is_active:
+            return render(request, 'dashboard_login.html', {
+                'error': 'This administrator account has been deactivated.',
+                'email': login_input,
+                'next': next_url
+            })
+
+        if not (user.is_staff or user.is_superuser):
+            return render(request, 'dashboard_login.html', {
+                'error': f"Access Denied: Account '{user.username}' is a customer account. Normal users cannot log in to the Admin Dashboard. Only administrators are allowed.",
+                'email': login_input,
+                'next': next_url
+            })
+
+        # DIRECT LOGIN: Log in admin immediately without OTP
+        login(request, user)
+        messages.success(request, f"Welcome back Administrator, {user.username}!")
+        return redirect(next_url)
+
+    return render(request, 'dashboard_login.html', {
+        'next': next_url
+    })
+
+
+# ==================================================
 # LOGIN
 # ==================================================
 
@@ -315,31 +397,22 @@ def login_view(request):
                 return redirect(next_url)
             return redirect('dashboard')
 
-        # ==================================================
-        # CUSTOMER LOGIN: REAL EMAIL + OTP VERIFICATION
-        # ==================================================
-        try:
-            validate_email(user.email)
-        except ValidationError:
+        # If user attempted to log in to dashboard with a customer account, block without OTP
+        if next_url and next_url.startswith('/dashboard'):
             return render(request, 'login.html', {
-                'error': 'Please enter a valid real email address.',
+                'error': f"Access Denied: Account '{user.username}' is a customer account and does not have administrator privileges to access the dashboard.",
                 'email': login_input,
                 'next': next_url
             })
 
-        # Generate and Send OTP to real customer email
-        otp_obj = EmailOTP.generate_otp(email=user.email, purpose='login')
-        email_sent, err_msg = send_otp_email(user.email, otp_obj.otp, purpose='login')
-
-        request.session['otp_user_id'] = user.id
-        request.session['otp_email'] = user.email
-        request.session['otp_purpose'] = 'login'
-        request.session['otp_next'] = next_url
-
-        if not email_sent and settings.DEBUG:
-            messages.info(request, f"Development Notice: Live email send failed ({err_msg}). Testing OTP: {otp_obj.otp}")
-
-        return redirect('verify_otp')
+        # ==================================================
+        # CUSTOMER LOGIN: DIRECT EMAIL & PASSWORD (NO OTP)
+        # ==================================================
+        login(request, user)
+        messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+        if next_url and not next_url.startswith('/dashboard'):
+            return redirect(next_url)
+        return redirect('home')
 
     return render(request, 'login.html', {'next': next_url})
 
