@@ -275,11 +275,10 @@ RAZORPAY_KEY_SECRET = os.environ.get(
 # ==========================================
 
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': os.environ.get('aul5suvw'),
-    'API_KEY': os.environ.get('573948561819687'),
-    'API_SECRET': os.environ.get('VzMFOBpcWvq9L_noOD6Ae9S9Fk0'),
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY'),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
 }
-
 # Django 5.2 Storage Configuration
 STORAGES = {
     "default": {
