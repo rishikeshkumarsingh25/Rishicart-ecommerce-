@@ -20,7 +20,7 @@ if _env_path.exists():
                 _line = _line.strip()
                 if _line and not _line.startswith('#') and '=' in _line:
                     _k, _v = _line.split('=', 1)
-                    os.environ.setdefault(_k.strip(), _v.strip().strip("'\""))
+                    os.environ[_k.strip()] = _v.strip().strip("'\"")
     except Exception:
         pass
 
@@ -118,36 +118,28 @@ TEMPLATES = [
 # DATABASE
 # ==================================================
 
+
+DB_CA_PATH = os.getenv("DB_CA_PATH")
+if DB_CA_PATH and not os.path.isabs(DB_CA_PATH):
+    DB_CA_PATH = str(BASE_DIR / DB_CA_PATH)
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-
-        'NAME': os.environ.get(
-            'DB_NAME',
-            'defaultdb'
-        ),
-
-        'USER': os.environ.get(
-            'DB_USER',
-            'avnadmin'
-        ),
-
-        'PASSWORD': os.environ.get(
-            'DB_PASSWORD',
-            ''
-        ),
-
-        'HOST': os.environ.get(
-            'DB_HOST',
-            'mysql-28edf536-rishikeshkumarsingh752-a6e9.b.aivencloud.com'
-        ),
-
-        'PORT': os.environ.get(
-            'DB_PORT',
-            '18802'
-        ),
-    }
+    "default": {
+        "ENGINE": "django_tidb",
+        "NAME": os.getenv("DB_NAME"),
+        "USER": os.getenv("DB_USER"),
+        "PASSWORD": os.getenv("DB_PASSWORD"),
+        "HOST": os.getenv("DB_HOST"),
+        "PORT": os.getenv("DB_PORT", "4000"),
+        "OPTIONS": {
+            "ssl": {
+                "ca": DB_CA_PATH,
+            },
+        } if DB_CA_PATH else {},
+    },
 }
+
+
 
 
 # ==================================================
